@@ -1,0 +1,51 @@
+version: "3.8"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: carrental-database   # avoid hyphens in DB name
+      MYSQL_ROOT_PASSWORD: admin
+    networks:
+      - app-network
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  backend:
+    build:
+      context: ./car-rental-backend
+      dockerfile: Dockerfile
+    image: 2300032080/backend:latest
+    ports:
+      - "8188:8080"   # host:container
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/car-rental-database
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: admin
+    depends_on:
+      - mysql
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://backend:8080   # internal Docker network
+    image: 2300032080/frontend:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+volumes:
+  mysql_data:
+
+networks:
+  app-network:
+    driver: bridge
